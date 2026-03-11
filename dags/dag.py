@@ -5,7 +5,7 @@ import pandas as pd
 import pyodbc
 from google.cloud import bigquery
 import os
-import pymssql
+# import pymssql
 
 
 # BIGQUERY CREDENTIAL
@@ -17,12 +17,22 @@ CLEAN_PATH = "/opt/airflow/data/umkm_clean.parquet"
 
 
 def get_sqlserver_connection():
-    return pymssql.connect(
-        server="localhost",
-        user="admin",
-        password="admin",
-        database="master"
+    # return pymssql.connect(
+    #     server="localhost",
+    #     user="admin",
+    #     password="admin",
+    #     database="master"
+    # )
+
+    conn = pyodbc.connect(
+        "DRIVER={ODBC Driver 17 for SQL Server};"
+        "SERVER=host.docker.internal;"
+        "DATABASE=master;"
+        "UID=admin;"
+        "PWD=admin"
     )
+
+    return conn
 
 
 def extract_umkm_data():
@@ -70,3 +80,28 @@ default_args = {
     "retries": 2,
     "retry_delay": timedelta(minutes=5),
 }
+
+with DAG(
+    dag_id="etl_umkm",
+    start_date=datetime(2026, 1, 1),
+    schedule_interval=None,
+    catchup=False,
+    tags=["etl", "transform", "load_bigquery"]
+)as dag:
+    
+    extract_umkm_task = PythonOperator(
+        task_id="extract_umkm_data",
+        python_callable=extract_umkm_data
+    )
+
+    transform_umkm_task = PythonOperator(
+        task_id="transform_umkm_data",
+        python_callable=transform_umkm_data
+    )
+
+    load_umkm_task = PythonOperator(
+        task_id="load_umkm_bigquery",
+        python_callable=load_umkm_bigquery
+    )
+
+    extract_umkm_task >> transform_umkm_task >> load_umkm_task
