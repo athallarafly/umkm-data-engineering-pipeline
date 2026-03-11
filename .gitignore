@@ -1,0 +1,26 @@
+# credentials
+credentials/
+
+# airflow logs
+logs/
+
+# parquet data
+data/*.parquet
+
+#dataset
+synthetic_umkm_data.csv
+umkm_data_raw.csv
+
+#testing file
+analysis.ipynb
+
+# python cache
+__pycache__/
+*.pyc
+
+# env
+.env
+
+# mac / windows
+.DS_Store
+Thumbs.db
